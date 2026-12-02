@@ -12,7 +12,19 @@ export interface ImageStoreLease {
   release(livenessUnknown?: boolean): void;
 }
 
+// Process-global like the session registry: Pi re-runs the extension factory on /reload,
+// and a fresh random directory would change the attachment paths ahead of the
+// transcript, so the next request would miss the prompt cache.
+const KEPT_KEY = Symbol.for("pi-claude-code-provider.image-stores.v1");
+interface KeptStore { promise: Promise<string>; path?: string }
+function keptStores(): Map<string, KeptStore> {
+  const host = globalThis as Record<symbol, unknown>;
+  return (host[KEPT_KEY] ??= new Map<string, KeptStore>()) as Map<string, KeptStore>;
+}
+
 export class SessionImageStore {
+  private sessionId: string | undefined;
+  private handedOff = false;
   private openForSession = false;
   private directoryPromise: Promise<string> | undefined;
   private directoryPath: string | undefined;
@@ -28,8 +40,15 @@ export class SessionImageStore {
    * reusing the open store is correct, because one instance serves one session at
    * a time and the paths are content-addressed.
    */
-  open(): void {
+  open(sessionId?: string): void {
     this.openForSession = true;
+    this.sessionId = sessionId;
+    this.handedOff = false;
+    const kept = sessionId === undefined ? undefined : keptStores().get(sessionId);
+    if (kept && !this.directoryPromise) {
+      this.directoryPromise = kept.promise;
+      this.directoryPath = kept.path;
+    }
   }
 
   acquire(): ImageStoreLease {
@@ -59,8 +78,13 @@ export class SessionImageStore {
     };
   }
 
-  async close(): Promise<void> {
+  /** `handOff` (a reload) leaves the directory for the next instance of the same session. */
+  async close(handOff = false): Promise<void> {
     this.openForSession = false;
+    if (handOff && this.sessionId !== undefined && this.directoryPromise) {
+      this.handedOff = true;
+      return;
+    }
     // Pi emits session_shutdown before it aborts the turn, and awaits this handler
     // with no timeout of its own, so a lease still outstanding belongs to a request
     // that has not been told to stop yet: waiting for it holds Pi open for the rest
@@ -81,6 +105,13 @@ export class SessionImageStore {
   private async reclaim(): Promise<void> {
     const pending = this.directoryPromise;
     const retained = this.retain;
+    if (this.handedOff) {
+      this.directoryPromise = undefined;
+      this.directoryPath = undefined;
+      this.writes.clear();
+      return;
+    }
+    if (this.sessionId !== undefined) keptStores().delete(this.sessionId);
     this.directoryPromise = undefined;
     this.directoryPath = undefined;
     this.writes.clear();
@@ -130,6 +161,7 @@ export class SessionImageStore {
     try {
       const directory = await pending;
       this.directoryPath = directory;
+      if (this.sessionId !== undefined) keptStores().set(this.sessionId, { promise: pending, path: directory });
       return directory;
     } catch (error) {
       if (this.directoryPromise === pending) this.directoryPromise = undefined;

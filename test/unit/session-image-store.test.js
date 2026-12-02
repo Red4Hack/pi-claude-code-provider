@@ -126,3 +126,23 @@ test("a deferred reclaim honors an uncertain-live release and still resets the s
     if (resumedDirectory) await rm(resumedDirectory, { recursive: true, force: true });
   }
 });
+
+test("a reload hands the same session's image directory to the next store, so attachment paths stay stable", async () => {
+  const bytes = Buffer.from("reload image bytes");
+  const first = new SessionImageStore();
+  first.open("reload-session");
+  const lease = first.acquire();
+  const path = await lease.put(imageName(bytes), bytes);
+  lease.release();
+  await first.close(true);
+  const second = new SessionImageStore();
+  second.open("reload-session");
+  const again = second.acquire();
+  try {
+    assert.equal(await again.put(imageName(bytes), bytes), path);
+  } finally {
+    again.release();
+    await second.close();
+  }
+  await waitForRemoval(dirname(path));
+});

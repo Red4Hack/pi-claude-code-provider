@@ -8,7 +8,7 @@ import { captureEnvironment, captureTimeout, spawnCaptureChild, stopCaptureChild
 
 export const SURFACE_CASES = [
   ...["sonnet", "opus"].flatMap((model) => ["low", "medium", "high", "xhigh", "max"].map((effort) => ({ model, effort }))),
-  { model: "haiku", effort: undefined },
+  ...["low", "medium", "high", "xhigh", "max"].map((effort) => ({ model: "haiku", effort })),
 ];
 
 /** Store only startup records and the effort field; inference is refused locally. */

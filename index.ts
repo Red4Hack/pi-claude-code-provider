@@ -99,7 +99,7 @@ export default async function piClaudeCodeProvider(pi: ExtensionAPI): Promise<vo
 
   pi.on("session_start", (_event, ctx) => {
     searchOutputs.open();
-    imageStore.open();
+    imageStore.open(ctx.sessionManager.getSessionId());
     nextImageNumber = 1;
     // Another session reloading clears Pi-AI's registry for every extension in
     // the process, so ownership is re-asserted rather than claimed once.
@@ -149,7 +149,7 @@ export default async function piClaudeCodeProvider(pi: ExtensionAPI): Promise<vo
     return { systemPrompt: event.systemPrompt + POWERSHELL_PATH_HINT };
   });
 
-  pi.on("session_shutdown", async () => {
+  pi.on("session_shutdown", async (event) => {
     activeRateLimitNotify = undefined;
     // Only this instance's own entry: another instance's sessions stay live.
     if (ownSessionId !== undefined) sessions.delete(ownSessionId);
@@ -158,7 +158,7 @@ export default async function piClaudeCodeProvider(pi: ExtensionAPI): Promise<vo
     // is withdrawn only once no session is left to serve.
     if (sessions.size === 0) compat?.unregisterApiProviders(PROVIDER);
     try {
-      await Promise.all([searchOutputs.close(), imageStore.close()]);
+      await Promise.all([searchOutputs.close(), imageStore.close(event.reason === "reload")]);
     } finally {
       await flushMetricsLog();
     }

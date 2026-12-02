@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 // Claude Code's help, captured byte-for-byte. Re-pin with
 // `npm run capture:claude-surface` and update this constant deliberately; a
 // hand-written approximation invents spellings the CLI never emitted.
-export const CAPTURED_CLAUDE_VERSION = "2.1.283";
+export const CAPTURED_CLAUDE_VERSION = "2.1.334";
 export const CAPTURED_CLAUDE_HELP_PATH = fileURLToPath(
   new URL(`./captured/claude-${CAPTURED_CLAUDE_VERSION}-help.txt`, import.meta.url),
 );
@@ -12,7 +12,7 @@ export const CLAUDE_HEADLESS_HELP = readFileSync(CAPTURED_CLAUDE_HELP_PATH, "utf
 
 // Startup and effort transport can change while the supported help stays valid.
 // This report identifies its producing CLI without advancing the paid baseline.
-export const CAPTURED_SURFACE_VERSION = "2.1.283";
+export const CAPTURED_SURFACE_VERSION = "2.1.334";
 export function startupSurface() {
   return JSON.parse(readFileSync(new URL(`./captured/claude-${CAPTURED_SURFACE_VERSION}-surface.json`, import.meta.url), "utf8"));
 }

@@ -1,6 +1,6 @@
 export const VERIFIED_VERSIONS = Object.freeze({
   pi: "1.4.0",
-  claudeCode: "2.1.311",
+  claudeCode: "2.1.334",
 });
 
 // The oldest Pi and Claude Code this provider claims to support. Deliberately

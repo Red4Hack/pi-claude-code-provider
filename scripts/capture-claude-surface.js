@@ -7,7 +7,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { claudeExecutable } from "../src/auth.ts";
+import { claudeExecutable, inspectClaudeInstallation } from "../src/auth.ts";
+import { setBuiltinPlugins } from "../src/claude-args.ts";
+import { readClaudeBuiltinPlugins } from "../src/claude-models.ts";
 import { SURFACE_CASES, captureSurfaceCase, surfaceErrors } from "./lib/claude-surface.js";
 
 const execFileAsync = promisify(execFile);
@@ -41,6 +43,9 @@ console.log(print
   : `Captured ${Buffer.byteLength(help)} bytes of ${executable} --help (${version}) to ${relative(root, path)}`);
 if (!print) console.log("Review help before changing CAPTURED_CLAUDE_VERSION; startup reports have their own producing version.");
 
+// Pin the build's own plugins exactly as the provider does at startup.
+// A bare command name cannot be stat'ed, so resolve it the way the provider does.
+setBuiltinPlugins(await readClaudeBuiltinPlugins({ executable: cliIndex === -1 ? (await inspectClaudeInstallation()).executable : executable }));
 const cases = [];
 const failures = [];
 for (const entry of SURFACE_CASES) {
