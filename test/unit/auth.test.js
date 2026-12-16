@@ -3,7 +3,7 @@ import { chmod, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { REQUIRED_HEADLESS_FLAGS, buildClaudeEnvironment, inspectClaudeInstallation, parseAuthStatus, validateClaudeCapabilities, windowsCommandShim } from "../../src/auth.ts";
+import { REQUIRED_HEADLESS_FLAGS, buildClaudeEnvironment, inspectClaudeInstallation, listBuiltinPlugins, parseAuthStatus, validateClaudeCapabilities, windowsCommandShim } from "../../src/auth.ts";
 import { MINIMUM_VERSIONS, meetsMinimumVersion } from "../../src/compatibility.ts";
 import { validateProcessTerminationCapability, windowsTaskkillExecutable } from "../../src/process-utils.ts";
 import { CAPTURED_CLAUDE_VERSION, CLAUDE_HEADLESS_HELP, ELIGIBLE_CLAUDE_AUTH, ELIGIBLE_CLAUDE_AUTH_JSON } from "../support/claude-fixture.js";
@@ -276,5 +276,18 @@ test("a missing Claude executable names PATH and the override instead of reading
         if (original.path === undefined) delete process.env.PATH; else process.env.PATH = original.path;
         if (original.override === undefined) delete process.env.PI_CLAUDE_CODE_PROVIDER_PATH; else process.env.PI_CLAUDE_CODE_PROVIDER_PATH = original.override;
         await rm(directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+});
+
+test("lists built-in plugin names from the CLI and yields nothing when it cannot", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "pi-claude-code-provider-plugins-"));
+    try {
+        const executable = join(directory, "claude.js");
+        const list = [{ id: "cc-plugin-verbs@builtin" }, { id: "tips@builtin" }, { id: "user-plugin@market" }];
+        await writeFile(executable, `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(JSON.stringify(list))});\n`, { mode: 0o755 });
+        assert.deepEqual(await listBuiltinPlugins(executable), ["verbs", "tips"]);
+        assert.deepEqual(await listBuiltinPlugins(join(directory, "missing")), []);
+    } finally {
+        await rm(directory, { recursive: true, force: true });
     }
 });

@@ -63,6 +63,7 @@ import(${JSON.stringify(MODULE_PATH)})
 export async function runLocalClaude(argv, config) {
   if (argv.includes("--version")) return write(`${config.version} (Claude Code)\n`);
   if (argv[0] === "auth" && argv[1] === "status") return write(ELIGIBLE_CLAUDE_AUTH_JSON);
+  if (argv.includes("plugin")) return write("[]");
   if (argv.includes("--help")) return write(await readFile(CAPTURED_CLAUDE_HELP_PATH, "utf8"));
   await runHeadlessTurn(argv, config);
 }

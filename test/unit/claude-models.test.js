@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { clearModelAliasCache, readClaudeBuiltinPlugins, readClaudeModelAliases, readClaudeModelLimits } from "../../src/claude-models.ts";
+import { clearModelAliasCache, readClaudeModelAliases, readClaudeModelLimits } from "../../src/claude-models.ts";
 import { CAPTURED_CLAUDE_VERSION } from "../support/claude-fixture.js";
 
 // A synthetic table in the shape the scanner parses, written by this test and
@@ -204,11 +204,6 @@ test("conflicting limit entries for one id report nothing for it", async () => {
 test("an unreadable executable yields no limits", async () => {
     clearModelAliasCache();
     assert.deepEqual(await readClaudeModelLimits(installation("/nonexistent/claude")), {});
-});
-
-test("reads built-in plugin names in both spellings, sorted and unique", async () => {
-    const plugins = await withBinary("cc-plugin-tips tips@builtin zeta@builtin cc-plugin-alpha", readClaudeBuiltinPlugins);
-    assert.deepEqual(plugins, ["alpha", "tips", "zeta"]);
 });
 
 test("persists the scan to disk and reuses it without reading the executable", async () => {

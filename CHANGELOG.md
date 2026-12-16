@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Requests no longer fail on Claude Code 2.1.348 with "Claude Code loaded unexpected customizations (plugins: cc-plugin-verbs)". The new executable packs plugin names together, so reading them from the binary missed some. They now come from `claude plugin list`, which costs no quota, and the fallback list includes `easel`, `verbs` and `you-should-know`.
 - `/reload` followed by a continued turn in the same session no longer changes the image attachment paths ahead of the transcript. The session's image directory was recreated with a new random name on reload; a reload now hands the directory to the next instance of the same session, and quitting, a new session, resume or fork still reclaims it. Verified over RPC with Haiku: the directory and the transcript blocks are identical across a reload. A reload can still miss the cache when Pi or another extension changes the system prompt, which precedes the whole transcript (for example an MCP extension that rewrites its server list).
 - Claude Code 2.1.334 verified. The surface capture pins the build's own built-in plugins (including `cc-plugin-verbs`) as the provider does at startup, and covers Haiku's effort levels now that Haiku 5.5 accepts them.
 

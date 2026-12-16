@@ -171,7 +171,8 @@ async function runImageCacheProbe(cwd) {
             replies.push(reply);
             const usage = reply.usage ?? {};
             console.log(`image cache turn ${index + 1}: ${messageText(reply)}; input=${usage.input ?? 0} read=${usage.cacheRead ?? 0} write=${usage.cacheWrite ?? 0}`);
-            assert.match(messageText(reply).toUpperCase(), new RegExp(`^${expected[index]}\\.?$`));
+            // Haiku 5.5 may restate the quadrant; the expected color must be the only one named.
+            assert.deepEqual(messageText(reply).toUpperCase().match(/\b(?:RED|BLUE|YELLOW|GREEN)\b/g), [expected[index]]);
         }
         const firstWrite = replies[0].usage.cacheWrite;
         assert.ok(firstWrite > 0, "image turn 1 wrote no cache entry");

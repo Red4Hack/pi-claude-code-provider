@@ -4,10 +4,10 @@ import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, VERSION, formatSize, truncateHead
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Type } from "typebox";
-import { inspectClaudeInstallation } from "./src/auth.ts";
+import { inspectClaudeInstallation, listBuiltinPlugins } from "./src/auth.ts";
 import { providerModels as catalogModels } from "./src/catalog.ts";
 import { bridgeArgv, setBuiltinPlugins } from "./src/claude-args.ts";
-import { readClaudeBuiltinPlugins, readClaudeModelAliases, readClaudeModelLimits } from "./src/claude-models.ts";
+import { readClaudeModelAliases, readClaudeModelLimits } from "./src/claude-models.ts";
 import { MINIMUM_VERSIONS, VERIFIED_VERSIONS, platformStatus, startupPlatformWarning, versionStatus } from "./src/compatibility.ts";
 import { writeDiagnosticReport } from "./src/diagnostics.ts";
 import { errorText, normalizeClaudeFailure } from "./src/errors.ts";
@@ -177,7 +177,7 @@ export default async function piClaudeCodeProvider(pi: ExtensionAPI): Promise<vo
 }
 
 async function discoverModels(installation: ClaudeInstallation) {
-  setBuiltinPlugins(await readClaudeBuiltinPlugins(installation).catch(() => []));
+  setBuiltinPlugins(await listBuiltinPlugins(installation.executable));
   const [versions, limits] = await Promise.all([
     readClaudeModelAliases(installation).catch(() => ({})),
     readClaudeModelLimits(installation).catch(() => ({})),

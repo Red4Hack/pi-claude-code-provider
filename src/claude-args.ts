@@ -19,9 +19,9 @@ import type { PreparedRequest } from "./types.ts";
 // this provider can never publish: Pi's events are append-only and the served model
 // would change mid-response. Off, a print-mode request ends with the refusal instead.
 // Managed settings can still turn it on, so stream-events.ts also recognizes the switch.
-const KNOWN_PLUGINS = ["agents-md", "telemetry", "plugin-authoring", "privacy", "sec-default", "mods-guide", "tips"];
+const KNOWN_PLUGINS = ["agents-md", "telemetry", "plugin-authoring", "privacy", "sec-default", "mods-guide", "tips", "easel", "verbs", "you-should-know"];
 
-// Every built-in plugin the installed Claude Code names, plus the known ones, under
+// Every built-in plugin the installed Claude Code lists, plus the known ones, under
 // both spellings. Sorted so the settings string stays byte-stable for cache reuse.
 function settingsJson(discovered: readonly string[] = []): string {
   const enabledPlugins: Record<string, false> = {};

@@ -101,6 +101,7 @@ if (mcpIndex >= 0) {
   return `
 if (process.argv.includes("--version")) process.stdout.write(${JSON.stringify(`${version}\n`)});
 else if (process.argv[2] === "auth" && process.argv[3] === "status") process.stdout.write(${JSON.stringify(ELIGIBLE_CLAUDE_AUTH_JSON)});
+else if (process.argv.includes("plugin")) process.stdout.write("[]");
 else if (process.argv.includes("--help")) process.stdout.write(require("node:fs").readFileSync(${JSON.stringify(CAPTURED_CLAUDE_HELP_PATH)}, "utf8"));
 else { ${request}\n }`;
 }

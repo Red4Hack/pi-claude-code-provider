@@ -98,6 +98,22 @@ export async function inspectClaudeInstallation(): Promise<ClaudeInstallation> {
   }
 }
 
+/**
+ * Names of the built-in plugins this build offers, from `claude plugin list`, so
+ * the pinned settings can disable each one. It costs no quota. A failure yields
+ * nothing, leaving the known names in claude-args.ts.
+ */
+export async function listBuiltinPlugins(executable: string): Promise<string[]> {
+  try {
+    const { stdout } = await execClaudeFile(executable, ["--setting-sources", "", "plugin", "list", "--json"]);
+    return (JSON.parse(stdout) as Array<{ id?: unknown }>).flatMap(({ id }) =>
+      typeof id === "string" && id.endsWith("@builtin") ? [id.slice(0, -"@builtin".length).replace(/^cc-plugin-/, "")] : [],
+    );
+  } catch {
+    return [];
+  }
+}
+
 export function claudeLaunch(executable: string, args: readonly string[]): ScriptLaunch {
   // Windows does not honor shebangs. Supporting JavaScript entry points also
   // lets deterministic fixtures use the hosting runtime without invoking a shell.

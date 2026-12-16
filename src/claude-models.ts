@@ -47,20 +47,13 @@ const SCAN_TIMEOUT_MS = 10_000;
 export interface ModelLimits { contextWindow: number; maxTokens: number; effort: boolean }
 const MODEL_ENTRY = /provider_ids:\{first_party:"([A-Za-z0-9._-]{1,64})".{0,900}?context:\{window:([0-9.e]{1,12}).{0,200}?max_output_tokens:\{default:(\d{1,9}).{0,300}?capabilities:\[([^\]]{0,600})\]/g;
 export type ModelLimitTable = Record<string, ModelLimits>;
-// Built-in plugin names, so the pinned settings can disable each one Claude Code ships.
-const PLUGIN_PATTERN = /\bcc-plugin-([a-z][a-z0-9-]{0,40})|\b([a-z][a-z0-9-]{0,40})@builtin\b/g;
-const MAX_PLUGINS = 64;
-interface Scanned { versions: ModelAliasVersions; limits: ModelLimitTable; plugins: string[] }
-const EMPTY = (): Scanned => ({ versions: {}, limits: {}, plugins: [] });
+interface Scanned { versions: ModelAliasVersions; limits: ModelLimitTable }
+const EMPTY = (): Scanned => ({ versions: {}, limits: {} });
 
 let cache: ({ key: string } & Scanned) | undefined;
 
 export async function readClaudeModelAliases(installation: ClaudeInstallation, timeoutMs = SCAN_TIMEOUT_MS): Promise<ModelAliasVersions> {
   return (await load(installation, timeoutMs)).versions;
-}
-
-export async function readClaudeBuiltinPlugins(installation: ClaudeInstallation, timeoutMs = SCAN_TIMEOUT_MS): Promise<string[]> {
-  return (await load(installation, timeoutMs)).plugins;
 }
 
 export async function readClaudeModelLimits(installation: ClaudeInstallation, timeoutMs = SCAN_TIMEOUT_MS): Promise<ModelLimitTable> {
@@ -97,8 +90,8 @@ function diskCachePath(): string {
 async function readDisk(key: string): Promise<Scanned | undefined> {
   try {
     const data = JSON.parse(await readFile(diskCachePath(), "utf8"));
-    if (data?.key !== key || typeof data.versions !== "object" || typeof data.limits !== "object" || !Array.isArray(data.plugins)) return undefined;
-    return { versions: data.versions, limits: data.limits, plugins: data.plugins };
+    if (data?.key !== key || typeof data.versions !== "object" || typeof data.limits !== "object") return undefined;
+    return { versions: data.versions, limits: data.limits };
   } catch {
     return undefined;
   }
@@ -118,7 +111,6 @@ async function scan(path: string, timeoutMs: number): Promise<Scanned> {
   const deadline = Date.now() + timeoutMs;
   const found = new Map<string, Set<string>>();
   const limits = new Map<string, ModelLimits | null>();
-  const plugins = new Set<string>();
   let handle;
   try {
     handle = await open(path, "r");
@@ -144,10 +136,6 @@ async function scan(path: string, timeoutMs: number): Promise<Scanned> {
           values.add(model);
           found.set(alias, values);
         }
-      }
-      for (const m of text.matchAll(PLUGIN_PATTERN)) {
-        const name = m[1] ?? m[2];
-        if (name && plugins.size < MAX_PLUGINS) plugins.add(name);
       }
       for (const m of text.matchAll(MODEL_ENTRY)) {
         const [, id, window, output, caps] = m;
@@ -175,7 +163,7 @@ async function scan(path: string, timeoutMs: number): Promise<Scanned> {
   }
   const table: ModelLimitTable = {};
   for (const [id, value] of limits) if (value) table[id] = value;
-  return { versions, limits: table, plugins: [...plugins].sort() };
+  return { versions, limits: table };
 }
 
 /** Reset the scan cache. Exported for tests, which reuse one executable path. */
